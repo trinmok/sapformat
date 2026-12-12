@@ -1,0 +1,14 @@
+.env
+env
+*.env
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key
+*.bak
+*.bak-*
+*.bak_*
+*.bak.*
+*dump*
+node_modules/

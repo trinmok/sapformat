@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบสร้างข้อมูลสำหรับโอนเงินให้ลูกค้า (SAPFORMAT)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --navy: #1e3a8a;
+      --navy-2: #1e40af;
+      --bg: #f1f5f9;
+      --border: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-hover: #047857;
+      --danger: #ef4444;
+      --warning: #d97706;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Sarabun', 'Helvetica Neue', Arial, sans-serif;
+      color: var(--text-main);
+      background-color: #eef6fd;
+      background:
+        /* แสงจ้าตรงกลางล่าง */
+        radial-gradient(60% 45% at 42% 80%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 70%),
+        /* โกลว์สว่างด้านบนกลาง */
+        radial-gradient(75% 60% at 55% 20%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 66%),
+        /* ม่วงมุมล่างซ้าย */
+        radial-gradient(80% 85% at 2% 98%, rgba(178, 124, 232, 0.90) 0%, rgba(190, 150, 238, 0) 62%),
+        /* ฟ้ามุมขวา/ล่างขวา */
+        radial-gradient(70% 95% at 100% 74%, rgba(120, 186, 244, 0.85) 0%, rgba(140, 196, 246, 0) 68%),
+        /* ฟ้าอ่อนมุมบนขวา */
+        radial-gradient(55% 55% at 100% 6%, rgba(178, 220, 248, 0.70) 0%, rgba(178, 220, 248, 0) 70%),
+        /* ไล่เฉดหลัก: ลาเวนเดอร์ → ขาว → ฟ้า */
+        linear-gradient(135deg, #f2e7fb 0%, #faf3fd 18%, #ffffff 38%, #eaf6fe 68%, #cbe6fa 100%);
+      background-attachment: fixed;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* ===== Top nav ===== */
+    .topnav {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    .topnav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      height: 64px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .brand-title { font-size: 20px; font-weight: 700; letter-spacing: 0.05em; white-space: nowrap; }
+    .tagline {
+      font-size: 14px;
+      color: #bfdbfe;
+      border-left: 1px solid #1d4ed8;
+      padding-left: 16px;
+      white-space: nowrap;
+    }
+    @media (max-width: 767px) { .tagline { display: none; } }
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      background: var(--navy-2);
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      padding: 6px 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 45%;
+    }
+    .user-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; flex-shrink: 0; }
+
+    /* ปุ่มออกจากระบบ — ทางซ้ายของ user-box (พื้นโปร่ง/ขอบอ่อน ตัวหนังสือขาว) */
+    .nav-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .btn-logout {
+      padding: 6px 12px;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      background: transparent;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-logout:hover { background: #1d4ed8; border-color: #bfdbfe; }
+    .btn-logout .lbl-short { display: none; }
+    @media (max-width: 767px) {
+      .btn-logout { padding: 6px 10px; }
+      .btn-logout .lbl-long { display: none; }
+      .btn-logout .lbl-short { display: inline; }
+    }
+
+    /* ===== Layout 2 คอลัมน์ ===== */
+    .main { max-width: 1280px; margin: 0 auto; padding: 32px 16px; }
+    .layout { display: flex; flex-direction: column; gap: 24px; }
+    .panel-left, .panel-right { width: 100%; }
+    @media (min-width: 1024px) {
+      .main { padding: 32px; }
+      .layout { flex-direction: row; }
+      .panel-left { width: 33.3333%; }
+      .panel-right { width: 66.6667%; }
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    /* ===== การ์ดฟอร์มซ้าย ===== */
+    .card-form { padding: 24px; }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .card-title svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .icon-blue { color: var(--primary); }
+    .icon-emerald { color: #10b981; }
+
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+    }
+    label.label-amount { color: var(--primary-hover); font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 15px;
+      font-family: inherit;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    input[readonly] {
+      background: #f1f5f9;
+      border-color: var(--border);
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    input[readonly]:focus { box-shadow: none; border-color: var(--border); }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    .search-row { display: flex; gap: 8px; }
+    .search-row input { flex: 1; min-width: 0; font-size: 16px; background: #fff; }
+    .btn-search {
+      padding: 10px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-search:hover { background: #e2e8f0; border-color: #94a3b8; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .input-center { background: #fff; text-align: center; }
+    .input-amount {
+      background: #fff;
+      border: 2px solid #60a5fa;
+      color: var(--primary-hover);
+      font-size: 18px;
+      font-weight: 700;
+      text-align: right;
+    }
+    .input-amount:focus { border-color: #3b82f6; }
+
+    .btn-add {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-add:hover { background: var(--primary-hover); box-shadow: 0 6px 8px -1px rgba(29, 78, 216, 0.35); }
+    .btn-add svg { width: 20px; height: 20px; }
+
+    .status {
+      display: none;
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--warning);
+    }
+
+    /* ===== การ์ดตารางขวา ===== */
+    .card-table { display: flex; flex-direction: column; overflow: hidden; }
+    .table-head {
+      background: #f8fafc;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .table-head h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .table-head h3 svg { width: 20px; height: 20px; }
+    .count-badge {
+      background: #dbeafe;
+      color: var(--primary-hover);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
+    .table-wrap { flex: 1; overflow-x: auto; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; color: #475569; }
+    th {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 12px 16px;
+    }
+    th:first-child { border-top-left-radius: 6px; }
+    th:last-child { border-top-right-radius: 6px; }
+    td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; }
+    tbody tr:hover { background: #f8fafc; }
+    th:nth-child(4), td:nth-child(4) { text-align: right; }
+    th:nth-child(5), td:nth-child(5) { text-align: center; }
+    td:nth-child(4) { font-weight: 700; color: var(--primary); }
+
+    .btn-danger {
+      padding: 6px 14px;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
+
+    .table-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 64px 16px;
+      text-align: center;
+      font-size: 15px;
+      color: #94a3b8;
+    }
+    .table-empty svg { width: 48px; height: 48px; color: #cbd5e1; }
+    .table-empty p { margin: 0; }
+
+    .card-footer {
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      padding: 16px;
+    }
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .total-label { font-size: 14px; color: var(--text-muted); }
+    #totalAmount { margin-left: 8px; font-size: 18px; font-weight: 700; color: var(--success); }
+    .btn-export {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      background: var(--success);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.3);
+      transition: background 0.2s ease;
+    }
+    .btn-export:hover { background: var(--success-hover); }
+    .btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
+    /* summaryBox เดิม — คง element ไว้ซ่อน (โครงใหม่ใช้ footer ในการ์ดแทน) */
+    .summary-box { display: none; padding: 20px; }
+
+    /* ===== Modal (คงโครงเดิม) ===== */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s ease;
+    }
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+
+    .modal-content {
+      background: white; border-radius: 16px; width: 90%; max-width: 420px;
+      padding: 35px 30px; text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      transform: translateY(20px) scale(0.95); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .modal-overlay.active .modal-content { transform: translateY(0) scale(1); }
+
+    .modal-icon {
+      width: 64px; height: 64px; border-radius: 50%;
+      display: flex; justify-content: center; align-items: center;
+      margin: 0 auto 20px; font-size: 32px; font-weight: bold;
+    }
+    .modal-icon.error { background-color: #FEF2F2; color: var(--danger); }
+    .modal-icon.success { background-color: #ECFDF5; color: var(--success); }
+    .modal-icon.warning { background-color: #FFFBEB; color: var(--warning); }
+
+    .modal-title { font-size: 20px; font-weight: 600; color: var(--text-main); margin-bottom: 12px; }
+    .modal-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 25px; line-height: 1.5; }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .modal-btn {
+      padding: 12px 24px; border: none; border-radius: 8px; font-size: 15px;
+      font-weight: 600; cursor: pointer; width: 100%; font-family: inherit; transition: background 0.2s;
+    }
+    .modal-btn.error { background-color: var(--danger); color: white; }
+    .modal-btn.error:hover { background-color: #DC2626; }
+    .modal-btn.success { background-color: var(--success); color: white; }
+    .modal-btn.success:hover { background-color: #047857; }
+    .modal-btn.warning { background-color: var(--warning); color: white; }
+    .modal-btn.warning:hover { background-color: #B45309; }
+    .modal-btn.cancel { background-color: #e2e8f0; color: #2d3748; }
+    .modal-btn.cancel:hover { background-color: #cbd5e0; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav class="topnav">
+    <div class="topnav-inner">
+      <div class="brand">
+        <span class="brand-title">SAPFORMAT Generator</span>
+        <span class="tagline">ระบบสร้างข้อมูลสำหรับโอนเงินให้ลูกค้า</span>
+      </div>
+      <div class="nav-right">
+        <button type="button" class="btn-logout">
+          <span class="lbl-long">ออกจากระบบ</span>
+          <span class="lbl-short">ออก</span>
+        </button>
+        <div class="user-box" id="userBox" title="ผู้ใช้ที่เข้าสู่ระบบ">
+          <span class="user-dot"></span>
+          <span id="userEmail">กำลังโหลด...</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="layout">
+
+      <!-- LEFT PANEL: ฟอร์มกรอกข้อมูล -->
+      <div class="panel-left">
+        <div class="card card-form">
+          <h2 class="card-title">
+            <svg class="icon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+            เพิ่มรายการโอนเงิน
+          </h2>
+
+          <div class="field">
+            <label for="senderAccount">บัญชีที่ใช้โอนเงิน (Sender Account)</label>
+            <select id="senderAccount">
+              <option value="1352394918">1352394918 (ธุรกรรมทั่วไป)</option>
+              <option value="1352275075">1352275075 (เงินกู้สามัญใช้คนค้ำประกัน)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="effectiveDate">วันที่ทำรายการ (มีผล)</label>
+            <input type="date" id="effectiveDate" required>
+          </div>
+
+          <hr class="divider">
+
+          <div class="field">
+            <label for="customerNo">รหัสลูกค้า</label>
+            <div class="search-row">
+              <input type="text" id="customerNo" placeholder="กรอกเลขสมาชิก 6 หลัก" maxlength="6">
+              <button class="btn-search" id="searchBtn">ค้นหาข้อมูล</button>
+            </div>
+            <div id="searchStatus" class="status">กำลังค้นหาข้อมูล...</div>
+          </div>
+
+          <div class="field">
+            <label for="fullName">ชื่อ-นามสกุล</label>
+            <input type="text" id="fullName" readonly placeholder="-">
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="bankAccount">เลขที่บัญชี (TTB)</label>
+              <input type="text" id="bankAccount" readonly placeholder="-" class="input-center">
+            </div>
+            <div>
+              <label for="amount" class="label-amount">จำนวนเงิน (บาท)</label>
+              <input type="number" id="amount" placeholder="0.00" step="0.01" min="0" class="input-amount">
+            </div>
+          </div>
+
+          <button id="addBtn" class="btn-add">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            เพิ่มรายการลงตาราง
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: ตารางรายการ -->
+      <div class="panel-right">
+        <div class="card card-table">
+          <div class="table-head">
+            <h3>
+              <svg class="icon-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+              รายการเตรียมสร้างไฟล์โอนเงิน
+            </h3>
+            <span id="totalRecords" class="count-badge">0 รายการ</span>
+          </div>
+
+          <div class="table-wrap">
+            <table id="dataTable">
+              <thead>
+                <tr>
+                  <th>รหัสลูกค้า</th>
+                  <th>ชื่อ-นามสกุล</th>
+                  <th>เลขที่บัญชี</th>
+                  <th>จำนวนเงิน</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+
+            <!-- Empty state: แสดงเมื่อไม่มีรายการ (app.js แสดง/ซ่อน) -->
+            <div class="table-empty">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+              <p>ยังไม่มีรายการข้อมูลในตาราง</p>
+            </div>
+          </div>
+
+          <!-- Footer ในการ์ด: ยอดรวม + ปุ่ม export -->
+          <div class="card-footer">
+            <div class="footer-row">
+              <div class="total-label">ยอดรวมสุทธิ: <span id="totalAmount">0.00</span> บาท</div>
+              <button id="exportBtn" class="btn-export" style="display: none;">สร้างไฟล์ SAPFORMAT</button>
+            </div>
+            <div id="exportStatus" class="status" style="text-align: center;">กำลังสร้างไฟล์และเข้ารหัส TIS-620...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- summaryBox เดิม: คง element ไว้ซ่อนตาม spec (ห้ามลบ) -->
+    <div id="summaryBox" class="summary-box" style="display:none;">
+      <div>รวมจำนวน: 0 รายการ</div>
+      <div>ยอดเงินรวม: 0.00 บาท</div>
+    </div>
+  </div>
+
+  <!-- Modal (คงโครงเดิม) -->
+  <div class="modal-overlay" id="customModal">
+    <div class="modal-content">
+      <div class="modal-icon" id="modalIcon">!</div>
+      <div class="modal-title" id="modalTitle">แจ้งเตือน</div>
+      <div class="modal-desc" id="modalDesc">รายละเอียด</div>
+      <div class="modal-actions">
+        <button class="modal-btn cancel" id="modalCancel" style="display: none;">ยกเลิก</button>
+        <button class="modal-btn" id="modalBtn">ตกลง</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

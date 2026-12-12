@@ -1,0 +1,25 @@
+services:
+  sapformat:
+    dns:
+      - 192.168.0.254
+      - 8.8.8.8
+    build: .
+    container_name: sapformat
+    ports:
+      # bind เฉพาะ localhost — LAN เข้าถึงต้องผ่าน NPM+Authentik เท่านั้น (กัน bypass auth)
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      # NPM เข้าถึงผ่าน network นี้ (sapformat.coop.co → sapformat:8000)
+      proxy:
+        ipv4_address: 172.18.0.8
+      # อ่าน asl-redis (READONLY) — redis ไม่ได้ map port ออก host
+      asl_internal: {}
+
+networks:
+  proxy:
+    external: true
+  asl_internal:
+    external: true
